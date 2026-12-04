@@ -4,7 +4,7 @@
 
 import { createInterface } from "node:readline/promises";
 import { existsSync } from "node:fs";
-import { stdin, stdout, stderr, env } from "node:process";
+import { stdin, stdout, stderr } from "node:process";
 import path from "node:path";
 import chalk from "chalk";
 import { Command } from "commander";
