@@ -1,0 +1,3 @@
+# fixture intentionally does NOT ignore .env — the tool's own secret filter
+# is what must catch it, and the test asserts that behavior.
+!.env

@@ -1,0 +1,96 @@
+# repo-whisperer
+
+Ask a question about a codebase, get a cited answer.
+
+```bash
+whisper 'where is login handled?'
+```
+
+`repo-whisperer` collects your project's files into a single prompt, asks an
+LLM (GLM 5.3 Flash via OpenRouter), and streams the answer with the file
+paths and line numbers it used. No index, no embeddings, no server — just
+the whole repo in one context window.
+
+## Install
+
+```bash
+npm i -g repo-whisperer
+# or run without installing:
+npx repo-whisperer 'your question'
+```
+
+Requires Node 20+.
+
+## Setup
+
+Get a key at [openrouter.ai/keys](https://openrouter.ai/keys), then set it
+either as an environment variable:
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+```
+
+or in a `.env` file in the folder you run the tool from:
+
+```
+OPENROUTER_API_KEY=sk-or-...
+```
+
+Real environment variables win over `.env` values, and the file is optional —
+without one, only `--dry-run` works.
+
+Optional environment variables (from either source):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `WHISPER_MODEL` | `z-ai/glm-5.3-flash` | Model to use |
+| `WHISPER_INPUT_PRICE` | `0.075` | USD per 1M input tokens, for the pre-send cost estimate |
+
+## Usage
+
+```bash
+whisper 'question'                          # ask once (asks y/n before sending)
+whisper 'question' --include 'src/**' --exclude 'tests/**'
+whisper 'question' --dry-run                # show files + token estimate, no API call
+whisper 'question' --max-tokens 400000      # change the size limit
+whisper 'question' --yes                    # skip the confirmation
+```
+
+## What it does
+
+1. Finds your project root (git root, or the current folder).
+2. Lists files via `git ls-files` (respects `.gitignore`), or walks the
+   folder if not in a git repo.
+3. Filters out secrets (`.env*`, `.pem`, key files, MCP configs), lock
+   files, binaries, and anything over 200 KB.
+4. Builds one prompt: a folder tree, then every file under a `=== path ===`
+   header with numbered lines.
+5. Estimates tokens (chars ÷ 4). Over the 600K budget → refuses and points
+   at `--include`/`--exclude`.
+6. Shows the estimated cost and asks y/n before sending.
+7. Streams the answer, then shows real token counts and cost from the API.
+8. Warns about any cited file path that isn't in the bundle.
+
+**Secrets:** your code goes to a third-party provider. The tool skips
+obvious secret files, but for work or private repos, check you're allowed
+to send it.
+
+## Development
+
+```bash
+npm install
+npm test           # vitest
+npm run lint       # eslint
+npm run type-check # tsc --noEmit
+npm run audit      # npm audit --audit-level=high
+npm run build      # tsup → dist/cli.js
+node dist/cli.js 'question' --dry-run
+```
+
+CI is split into two workflows: **push to main** runs lint, type-check and
+audit as parallel jobs; **pull requests** run build and test.
+
+Publishing happens automatically when a `v*` tag is pushed (GitHub Actions
+publishes to npm with provenance). Locally: `npm version patch &&
+git push --follow-tags`.
+
