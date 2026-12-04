@@ -1,0 +1,21 @@
+# Environment
+*.env
+
+# Project Specs
+.misc/
+
+# Claude Specs
+.claude/
+*CLAUDE.md
+
+# MCP Configs
+*.mcp.json
+*opencode.json
+
+# Node
+node_modules/
+dist/
+
+# tooling scratch
+*.mts.bak
+dbg.mts
