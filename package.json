@@ -1,0 +1,54 @@
+{
+  "name": "repo-whisperer",
+  "version": "0.1.0",
+  "description": "Ask an LLM a question about this repo: bundles your files, streams a cited answer.",
+  "type": "module",
+  "bin": {
+    "whisper": "./dist/cli.js",
+    "repo-whisperer": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "audit": "node scripts/audit.mjs",
+    "prepublishOnly": "npm run type-check && npm run lint && npm test && npm run build"
+  },
+  "keywords": [
+    "cli",
+    "llm",
+    "codebase",
+    "qa",
+    "openrouter"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "ignore": "^5.3.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.5.0",
+    "eslint": "^10.16.0",
+    "tsup": "^8.2.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "esbuild": "0.28.2"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "esbuild@0.21.5": true
+  }
+}
