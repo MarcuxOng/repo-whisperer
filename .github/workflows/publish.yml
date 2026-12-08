@@ -26,12 +26,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --ff-only origin main
           npm version patch -m "chore(release): v%s [skip ci]"
           git push origin main --follow-tags
 
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm publish --provenance
+      - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
