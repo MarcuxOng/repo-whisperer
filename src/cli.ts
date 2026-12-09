@@ -2,6 +2,10 @@
 // repo-whisperer — ask an LLM a question about this repo.
 // Orchestration only: the modules do the work.
 
+// Version is injected at build time by tsup's `define` (tsup.config.ts);
+// the declare keeps tsc --noEmit happy when type-checking the source.
+declare const __VERSION__: string;
+
 import { createInterface } from "node:readline/promises";
 import { existsSync } from "node:fs";
 import { stdin, stdout, stderr } from "node:process";
@@ -177,6 +181,7 @@ const program = new Command();
 program
   .name("whisper")
   .description("Ask a question about this repo; get a cited answer.")
+  .version(__VERSION__, "-V, --version", "print the version and exit")
   .argument("<question>", "the question to ask")
   .option("--include <glob>", "only include files matching glob (repeatable)", (v: string, prev: string[]) => [...prev, v], [])
   .option("--exclude <glob>", "exclude files matching glob (repeatable)", (v: string, prev: string[]) => [...prev, v], [])

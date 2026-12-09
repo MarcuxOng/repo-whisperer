@@ -21,6 +21,17 @@ npx repo-whisperer 'your question'
 
 Requires Node 20+.
 
+### Check & update the installed version
+
+```bash
+whisper --version    # what's installed
+npm view repo-whisperer version   # what's latest on npm
+
+npm i -g repo-whisperer@latest    # update
+```
+
+(If the two versions differ, update; `npx` users always get the latest.)
+
 ## Setup
 
 Get a key at [openrouter.ai/keys](https://openrouter.ai/keys), then set it
@@ -114,7 +125,7 @@ node dist/cli.js 'question' --dry-run
 CI is split into two workflows: **push to main** runs lint, type-check and
 audit as parallel jobs; **pull requests** run build and test.
 
-Publishing happens automatically when a `v*` tag is pushed (GitHub Actions
-publishes to npm with provenance). Locally: `npm version patch &&
-git push --follow-tags`.
+Releases are automated: merge `dev` → `main` and a GitHub Actions workflow
+bumps the version, tags `v*`, runs the gates, and publishes to npm with
+provenance. Do not publish manually.
 

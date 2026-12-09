@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractCitedPaths, verifyCitations } from "../src/verify.js";
+import { extractCitedPaths, stripLineRef, verifyCitations } from "../src/verify.js";
 
 describe("extractCitedPaths", () => {
   it("finds backticked and bare paths", () => {
@@ -31,5 +31,26 @@ describe("verifyCitations", () => {
     const answer = "`SRC/A.TS` has it.";
     const { missing } = verifyCitations(answer, known);
     expect(missing).toHaveLength(0);
+  });
+
+  it("strips trailing line references before matching", () => {
+    const answer =
+      "Root finding lives in `src/a.ts:37-45`, details in " +
+      "`src/a.ts:57-71`, one line in `src/a.ts:120`, " +
+      "anchor style in `src/auth/login.ts#L54`.";
+    const { cited, missing } = verifyCitations(answer, known);
+    expect(missing).toHaveLength(0);
+    expect(cited).toContain("src/a.ts");
+    expect(cited).toContain("src/auth/login.ts");
+  });
+
+  it("still flags invented paths that carry line refs", () => {
+    const answer = "See `nope/ghost.ts:10-20`.";
+    const { missing } = verifyCitations(answer, known);
+    expect(missing).toContain("nope/ghost.ts");
+  });
+
+  it("does not strip colons that are part of a path", () => {
+    expect(stripLineRef("weird:dir/file.ts")).toBe("weird:dir/file.ts");
   });
 });
