@@ -39,6 +39,30 @@ OPENROUTER_API_KEY=sk-or-...
 Real environment variables win over `.env` values, and the file is optional —
 without one, only `--dry-run` works.
 
+### Global fallback key
+
+To use `whisper` in any repo without creating a `.env` everywhere, put your
+key in `~/.repo-whisperer.env` (in your home directory, not the repo):
+
+```
+OPENROUTER_API_KEY=sk-or-...
+```
+
+Keys are looked up in this order (first match wins):
+
+1. the `OPENROUTER_API_KEY` environment variable
+2. `.env` in the folder you run the tool from
+3. `~/.repo-whisperer.env`
+
+The global file is per-user and never ships with the package; only
+`OPENROUTER_API_KEY` is read from it — set `WHISPER_MODEL` /
+`WHISPER_INPUT_PRICE` in the environment or a repo `.env`.
+
+repo-whisperer is bring-your-own-key: it never includes a shared key or
+free-tier quota, so you always use your own OpenRouter account (a typical
+question costs a fraction of a cent — see the cost table in the spec's
+cost-per-question section).
+
 Optional environment variables (from either source):
 
 | Variable | Default | Purpose |
