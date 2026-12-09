@@ -37,9 +37,19 @@ export function extractCitedPaths(answer: string): string[] {
 }
 
 /**
+ * Strip a trailing line reference from a cited path: `src/cli.ts:120-144`,
+ * `src/cli.ts:12`, `src/cli.ts#L37` all normalize to `src/cli.ts`. Models
+ * habitually cite "path:lines" because the bundle shows numbered lines.
+ */
+export function stripLineRef(p: string): string {
+  return p.replace(/[:#]L?\d+(?:[-–]L?\d+)?$/, "");
+}
+
+/**
  * Verify citations against the set of bundled file paths. Matching is
  * case-insensitive and suffix-tolerant: the model may cite `src/cli.ts`
- * when the bundle listed `repo-whisperer/src/cli.ts`.
+ * when the bundle listed `repo-whisperer/src/cli.ts`. Trailing line
+ * references (`src/cli.ts:120`) are stripped before matching.
  */
 export function verifyCitations(
   answer: string,
@@ -49,7 +59,9 @@ export function verifyCitations(
   const cited: string[] = [];
   const missing: string[] = [];
 
-  for (const candidate of extractCitedPaths(answer)) {
+  for (const raw of extractCitedPaths(answer)) {
+    const candidate = stripLineRef(raw);
+    if (!candidate || !looksLikePath(candidate)) continue;
     const c = candidate.toLowerCase();
     let ok = knownLower.has(c);
     if (!ok) {
