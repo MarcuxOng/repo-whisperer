@@ -12,6 +12,7 @@ import { findRoot, listFiles } from "./collect.js";
 import { buildBundle, estimateTokens } from "./bundle.js";
 import { streamChat } from "./llm.js";
 import { verifyCitations } from "./verify.js";
+import { readGlobalApiKey, globalEnvPath } from "./keys.js";
 
 // Load .env from the current directory (not the project root — this runs
 // inside the user's target repo, so honor what's right here). Real env vars
@@ -87,10 +88,16 @@ async function run(question: string, opts: Opts): Promise<number> {
     return 0;
   }
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  // Key precedence: real env > cwd .env (loaded above) > ~/.repo-whisperer.env.
+  const apiKey = process.env.OPENROUTER_API_KEY ?? readGlobalApiKey();
   if (!apiKey) {
     stderr.write(
-      chalk.red("OPENROUTER_API_KEY is not set. Get a key at https://openrouter.ai/keys\n"),
+      chalk.red(
+        "OPENROUTER_API_KEY is not set. Get a key at https://openrouter.ai/keys\n" +
+          "Set it as an env var, in a .env in this folder, or in " +
+          `${globalEnvPath()}:\n` +
+          "  OPENROUTER_API_KEY=sk-or-...\n",
+      ),
     );
     return 1;
   }
