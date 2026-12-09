@@ -1,6 +1,6 @@
 {
   "name": "repo-whisperer",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Ask an LLM a question about this repo: bundles your files, streams a cited answer.",
   "type": "module",
   "bin": {
