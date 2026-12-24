@@ -19,7 +19,7 @@ npm i -g repo-whisperer
 npx repo-whisperer 'your question'
 ```
 
-Requires Node 20+.
+Requires Node 22+.
 
 ### Check & update the installed version
 
