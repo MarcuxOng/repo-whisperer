@@ -11,16 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
+      id-token: write # npm Trusted Publishing (OIDC) + provenance
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           registry-url: "https://registry.npmjs.org"
+
+      # Trusted Publishing needs npm >= 11.5.1; Node 22 bundles npm 10.
+      # Runs before the bump so a failure here leaves no release commit.
+      - name: Upgrade npm for OIDC
+        run: |
+          npm install -g npm@11
+          npm --version
 
       - name: Bump version and tag
         run: |
@@ -33,6 +40,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Smoke-check injected version
+        run: |
+          expected="$(node -p "require('./package.json').version")"
+          actual="$(node dist/cli.js --version)"
+          echo "package.json: $expected, dist: $actual"
+          test "$actual" = "$expected"
+      # Auth is OIDC via the trusted publisher configured on npmjs.com, which
+      # is bound to this workflow's filename. Do not rename without updating it.
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
