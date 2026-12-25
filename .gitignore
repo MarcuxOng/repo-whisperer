@@ -12,6 +12,10 @@
 *.mcp.json
 *opencode.json
 
+# Cloudflare relay (local secrets and state)
+.dev.vars*
+.wrangler/
+
 # Node
 node_modules/
 dist/

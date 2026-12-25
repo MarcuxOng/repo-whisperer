@@ -8,8 +8,8 @@ whisper 'where is login handled?'
 
 `repo-whisperer` collects your project's files into a single prompt, asks an
 LLM (GLM 5.3 Flash via OpenRouter), and streams the answer with the file
-paths and line numbers it used. No index, no embeddings, no server — just
-the whole repo in one context window.
+paths and line numbers it used. No index, no embeddings — just the whole repo
+in one context window.
 
 ## Install
 
@@ -34,7 +34,9 @@ npm i -g repo-whisperer@latest    # update
 
 ## Setup
 
-Get a key at [openrouter.ai/keys](https://openrouter.ai/keys), then set it
+Run `whisper 'question'` in a terminal without a key and it asks for one,
+offering to save it to `~/.repo-whisperer.env`. To set it up yourself, get a
+key at [openrouter.ai/keys](https://openrouter.ai/keys), then set it
 either as an environment variable:
 
 ```bash
@@ -69,10 +71,20 @@ The global file is per-user and never ships with the package; only
 `OPENROUTER_API_KEY` is read from it — set `WHISPER_MODEL` /
 `WHISPER_INPUT_PRICE` in the environment or a repo `.env`.
 
-repo-whisperer is bring-your-own-key: it never includes a shared key or
-free-tier quota, so you always use your own OpenRouter account (a typical
-question costs a fraction of a cent — see the cost table in the spec's
-cost-per-question section).
+With your own key, requests go straight to OpenRouter on your account. A
+typical question costs a fraction of a cent.
+
+### Free prompts
+
+Versions with free prompts enabled also offer 5 prompts per person without a
+key. Choose that option when asked, or pass `--free`. How it differs:
+
+- You sign in with GitHub so prompts can be counted. No permissions are
+  requested, only your public profile, and the account must be 30+ days old.
+- Your code passes through the maintainer's relay on its way to OpenRouter.
+  The relay doesn't store or log it. With your own key it isn't involved.
+- The model is fixed, repos are limited to about 100k tokens, and there is a
+  daily limit shared by everyone.
 
 Optional environment variables (from either source):
 
@@ -89,6 +101,7 @@ whisper 'question' --include 'src/**' --exclude 'tests/**'
 whisper 'question' --dry-run                # show files + token estimate, no API call
 whisper 'question' --max-tokens 400000      # change the size limit
 whisper 'question' --yes                    # skip the confirmation
+whisper 'question' --free                   # use a free prompt, where available
 ```
 
 ## What it does
@@ -96,7 +109,7 @@ whisper 'question' --yes                    # skip the confirmation
 1. Finds your project root (git root, or the current folder).
 2. Lists files via `git ls-files` (respects `.gitignore`), or walks the
    folder if not in a git repo.
-3. Filters out secrets (`.env*`, `.pem`, key files, MCP configs), lock
+3. Filters out secrets (`.env*`, `*.env`, `.pem`, key files, MCP configs), lock
    files, binaries, and anything over 200 KB.
 4. Builds one prompt: a folder tree, then every file under a `=== path ===`
    header with numbered lines.

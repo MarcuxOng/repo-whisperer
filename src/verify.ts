@@ -14,27 +14,37 @@ const NOISE = new Set([
 // character, so it would otherwise report "~/.foo.env" as "foo.env".
 const PROSE_NOISE = /~\/[\w.\-/]+|(?<![\w.\-/])\.env(?:\.[\w-]+)*/g;
 
+const VERSION_OR_NUMBER = /^v?\d+(?:\.\d+)+(?:-[\w.]+)?$/i;
 const ENV_FILE = /^\.env(?:\.[\w-]+)*$/i;
 const MODEL_ID = /^([\w.-]+)\/([\w.-]+)(?::[a-z]+)?$/i;
 const FILE_EXTENSION = /\.[a-z][a-z0-9]{0,7}$/i;
 
 /**
  * Names that look like paths but aren't repo citations: home paths, bare env
- * filenames, and model ids (`vendor/name-4.5`). Only consulted for strings
+ * filenames, version numbers/decimals, and model ids (`vendor/name-4.5`). Only consulted for strings
  * that matched no bundled file. Kept narrow, since anything matched here is
  * an invented path we'd fail to report: a model id needs a hyphen and a digit,
  * no file extension, and a vendor that isn't a directory in the bundle.
  */
-function isNonCitation(s: string, knownDirs: Set<string>): boolean {
-  if (s.startsWith("~/") || ENV_FILE.test(s)) return true;
+function isNonCitation(s: string, dirNames: Set<string>): boolean {
+  if (s.startsWith("~/") || ENV_FILE.test(s) || VERSION_OR_NUMBER.test(s)) return true;
   const [, vendor, name] = MODEL_ID.exec(s) ?? [];
   if (!vendor || !name) return false;
   return (
     name.includes("-") &&
     /\d/.test(name) &&
     !FILE_EXTENSION.test(name) &&
-    !knownDirs.has(vendor.toLowerCase())
+    !dirNames.has(vendor.toLowerCase())
   );
+}
+
+/** Every folder containing a bundled file: "a/b/c.ts" gives "a" and "a/b". */
+function parentDirs(paths: Iterable<string>): Set<string> {
+  const dirs = new Set<string>();
+  for (const p of paths) {
+    for (let i = p.indexOf("/"); i !== -1; i = p.indexOf("/", i + 1)) dirs.add(p.slice(0, i));
+  }
+  return dirs;
 }
 
 function looksLikePath(s: string): boolean {
@@ -89,7 +99,8 @@ export function verifyCitations(
   knownPaths: string[],
 ): { cited: string[]; missing: string[] } {
   const knownLower = new Set(knownPaths.map((p) => p.toLowerCase()));
-  const knownDirs = new Set([...knownLower].flatMap((p) => p.split("/").slice(0, -1)));
+  const knownDirs = parentDirs(knownLower);
+  const dirNames = new Set([...knownDirs].flatMap((d) => d.split("/")));
   const cited: string[] = [];
   const missing: string[] = [];
 
@@ -97,7 +108,7 @@ export function verifyCitations(
     const candidate = stripLineRef(raw);
     if (!candidate || !looksLikePath(candidate)) continue;
     const c = candidate.toLowerCase();
-    let ok = knownLower.has(c);
+    let ok = knownLower.has(c) || knownDirs.has(c.replace(/^\.\//, "").replace(/\/$/, ""));
     if (!ok) {
       // suffix-tolerant: the model may cite a longer path than the bundle
       // used, so a known path must be the tail of the candidate.
@@ -110,7 +121,7 @@ export function verifyCitations(
     }
     if (ok) {
       if (!cited.includes(candidate)) cited.push(candidate);
-    } else if (!isNonCitation(candidate, knownDirs)) {
+    } else if (!isNonCitation(candidate, dirNames)) {
       if (!missing.includes(candidate)) missing.push(candidate);
     }
   }

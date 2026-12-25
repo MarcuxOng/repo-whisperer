@@ -4,6 +4,8 @@
 // `usage: { include: true }` is OpenRouter's documented way to get a final
 // usage-bearing chunk (includes `cost` in USD).
 
+import { buildUserMessage } from "./shared.js";
+
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 export interface Usage {
@@ -80,11 +82,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<StreamResult>
       usage: { include: true },
       messages: [
         { role: "system", content: opts.system },
-        {
-          role: "user",
-          // Question last: putting it after the long text works better.
-          content: `${opts.bundle}\n\n---\n\nQuestion: ${opts.question}`,
-        },
+        { role: "user", content: buildUserMessage(opts.bundle, opts.question) },
       ],
     }),
     signal: opts.signal,
@@ -99,8 +97,50 @@ export async function streamChat(opts: StreamChatOptions): Promise<StreamResult>
     }
     throw new Error(`OpenRouter ${res.status}: ${detail.slice(0, 500)}`);
   }
+  return readAnswer(res, opts.onToken);
+}
+
+/** A refusal from the free-prompt relay; `code` is machine-readable. */
+export class RelayError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+/** JSON body for the relay. Exported so the CLI can check its size up front. */
+export function freeRequestBody(bundle: string, question: string): string {
+  return JSON.stringify({ bundle, question });
+}
+
+/**
+ * Ask through the maintainer's relay instead of OpenRouter. The relay picks
+ * the model and prompt and enforces every limit (see relay/).
+ */
+export async function streamFreeChat(opts: {
+  relayUrl: string;
+  token: string;
+  body: string;
+  onToken: (t: string) => void;
+}): Promise<StreamResult & { remaining: number | null }> {
+  const res = await fetch(`${opts.relayUrl}/v1/ask`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${opts.token}`, "Content-Type": "application/json" },
+    body: opts.body,
+    redirect: "error", // never forward code or the token to another host
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    throw new RelayError(err.code ?? "unknown", err.message ?? `Free prompt service failed (${res.status}).`);
+  }
+  const left = res.headers.get("X-Free-Remaining");
+  const result = await readAnswer(res, opts.onToken);
+  return { ...result, remaining: left === null ? null : Number(left) };
+}
+
+/** Stream an OpenAI-style SSE response to `onToken` and collect the result. */
+async function readAnswer(res: Response, onToken: (t: string) => void): Promise<StreamResult> {
   if (!res.body) {
-    throw new Error("OpenRouter returned no body");
+    throw new Error("The model returned no body");
   }
 
   const decoder = new TextDecoder();
@@ -117,7 +157,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<StreamResult>
       if (!parsed) continue;
       if (parsed.content) {
         answer += parsed.content;
-        opts.onToken(parsed.content);
+        onToken(parsed.content);
       }
       if (parsed.usage) usage = parsed.usage;
     }

@@ -68,6 +68,9 @@ describe("verifyCitations noise", () => {
     ["env file in prose", "Copy .env.example to .env first."],
     ["backticked home path", "Falls back to `~/.repo-whisperer.env`."],
     ["home path in prose", "Falls back to ~/.repo-whisperer.env last."],
+    ["version numbers", "Since v0.1.9 (or `1.2.3-beta.1`), needs 22.12.0."],
+    ["decimals", "Costs $0.075 per million tokens."],
+    ["bundled folders", "See `src/`, `src/auth` and `./src/auth/`."],
   ])("ignores %s", (_name, answer) => {
     expect(missingIn(answer)).toEqual([]);
   });
@@ -79,6 +82,9 @@ describe("verifyCitations noise", () => {
     ["auth/login-v2"],
     ["ghost/client-v2.ts"],
     ["ghost/handlers"],
+    ["src/ghost/"],
+    ["auth/"],
+    ["v2.ts"],
     ["prod.env"],
   ])("still flags %s", (path) => {
     expect(missingIn(`See \`${path}\`.`)).toEqual([path]);
