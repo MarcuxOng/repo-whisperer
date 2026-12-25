@@ -14,6 +14,7 @@ export const ALWAYS_SKIP_DIRS = new Set([
   "out",
   ".next",
   ".cache",
+  ".wrangler",
   "coverage",
   "target",
   ".idea",
@@ -67,6 +68,9 @@ export const LOCK_FILES = new Set([
 export const SECRET_PATTERNS: RegExp[] = [
   /^\.env$/i,
   /^\.env\..+$/i,
+  /\.env$/i, // prod.env, and our own ~/.repo-whisperer.env
+  /^\.repo-whisperer/i,
+  /^\.dev\.vars/i,
   /^\.env\..*\.(example|sample)$/i, // kept out of the deny via allowlist below
   /\.pem$/i,
   /\.key$/i,

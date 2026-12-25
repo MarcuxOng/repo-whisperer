@@ -11,13 +11,28 @@
 // process.loadEnvFile) so the cwd .env stays the sole authority for the
 // optional WHISPER_MODEL / WHISPER_INPUT_PRICE settings.
 
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 /** Where the global fallback file lives for a given home directory. */
 export function globalEnvPath(home: string = os.homedir()): string {
   return path.join(home, ".repo-whisperer.env");
+}
+
+/** Loose shape check, to catch pasting the wrong thing. */
+export function looksLikeApiKey(s: string): boolean {
+  return /^sk-or-[\w-]{10,}$/.test(s);
+}
+
+/**
+ * Save the user's own key to the global file. Appends, so other lines in an
+ * existing file survive; only called when the file has no usable key yet.
+ */
+export function saveGlobalApiKey(key: string, home: string = os.homedir()): void {
+  const file = globalEnvPath(home);
+  const prefix = existsSync(file) ? "\n" : "";
+  appendFileSync(file, `${prefix}OPENROUTER_API_KEY=${key}\n`, { mode: 0o600 });
 }
 
 /**
